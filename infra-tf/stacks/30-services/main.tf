@@ -16,6 +16,7 @@ module "metric_service" {
   idempotency_table_arn        = local.idempotency_table_arn
   idempotency_table_name       = local.idempotency_table_name
   lambda_security_group_id     = local.lambda_security_group_id
+  import_drain_zip_path        = "${path.root}/../../artifacts/lambdas/import-drain.zip"
   metric_service_zip_path      = "${path.root}/../../artifacts/lambdas/metric-service.zip"
   name_prefix                  = local.name_prefix
   namespaces_table_name        = local.namespaces_table_name

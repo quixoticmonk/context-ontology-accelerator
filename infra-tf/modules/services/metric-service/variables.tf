@@ -50,6 +50,11 @@ variable "lambda_security_group_id" {
   type        = string
 }
 
+variable "import_drain_zip_path" {
+  description = "Path to the built import-drain Lambda zip (v0.4.0 one-shot owner-format drain guard for OSI imports). Produced by `make -C modules/services/metric-service/lambdas/import-drain build`."
+  type        = string
+}
+
 variable "metric_service_zip_path" {
   description = "Absolute path to the built metric-service Lambda zip. Produced by modules/services/metric-service/lambdas/metric-service/Makefile; both Lambdas read from this zip."
   type        = string

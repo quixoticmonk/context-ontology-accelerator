@@ -435,3 +435,79 @@ resource "aws_lambda_event_source_mapping" "import_dlq_recovery" {
   function_name    = aws_lambda_function.import_dlq_recovery.arn
   batch_size       = 1
 }
+
+# ═════════════════════════════════════════════════════════════════════
+#  Import drain guard (v0.4.0)
+# ═════════════════════════════════════════════════════════════════════
+# One-shot Terraform precondition for the OSI import owner-format upgrade.
+# Upstream runs this check as a CloudFormation custom resource
+# (`infra/lib/utils/metric-grant-upgrade.ts` -> `infra/lib/lambdas/import-drain/`);
+# this fork runs it via `aws_lambda_invocation`, with the metric-api and
+# import-worker depending on it so `terraform apply` fails before switching
+# the admission writer when any `IMPORT#` row on `import_jobs` is still
+# `IN_PROGRESS`. The handler is intentionally tiny; a successful scan with
+# Count=0 is a no-op.
+
+resource "aws_iam_role" "import_drain" {
+  name               = "${var.name_prefix}-metric-import-drain-role"
+  assume_role_policy = data.aws_iam_policy_document.lambda_trust.json
+  tags               = local.tags
+}
+
+resource "aws_iam_role_policy_attachment" "import_drain_basic" {
+  role       = aws_iam_role.import_drain.name
+  policy_arn = "arn:${data.aws_partition.current.partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+}
+
+data "aws_iam_policy_document" "import_drain_policy" {
+  statement {
+    actions   = ["dynamodb:Scan"]
+    resources = [aws_dynamodb_table.import_jobs.arn]
+  }
+}
+
+resource "aws_iam_policy" "import_drain" {
+  name   = "${var.name_prefix}-metric-import-drain-policy"
+  policy = data.aws_iam_policy_document.import_drain_policy.json
+  tags   = local.tags
+}
+
+resource "aws_iam_role_policy_attachment" "import_drain" {
+  role       = aws_iam_role.import_drain.name
+  policy_arn = aws_iam_policy.import_drain.arn
+}
+
+resource "aws_lambda_function" "import_drain" {
+  function_name    = "${var.name_prefix}-metric-import-drain"
+  role             = aws_iam_role.import_drain.arn
+  runtime          = "python3.12"
+  handler          = "index.handler"
+  filename         = var.import_drain_zip_path
+  source_code_hash = filebase64sha256(var.import_drain_zip_path)
+  timeout          = 900
+  memory_size      = 256
+
+  tags = local.tags
+}
+
+# aws_lambda_invocation runs the function at every `terraform apply`. The
+# handler's scan is read-only and idempotent: Count=0 is "nothing to drain"
+# and the invocation succeeds; Count>0 raises and the apply fails.
+resource "aws_lambda_invocation" "import_drain" {
+  function_name = aws_lambda_function.import_drain.function_name
+  input         = jsonencode({ Table = aws_dynamodb_table.import_jobs.name })
+
+  triggers = {
+    # Re-run on handler updates so a drain-check bug can be fixed and
+    # re-applied without an in-flight job becoming invisible.
+    handler = aws_lambda_function.import_drain.source_code_hash
+  }
+}
+
+# Both the metric-api (which admits new imports) and the import-worker (which
+# runs them) depend on the drain so neither can rotate past an in-flight job.
+# Attach the dependency via a terraform_data resource rather than a hidden
+# module ordering, so `terraform graph` names the gate explicitly.
+resource "terraform_data" "metric_grant_upgrade_drain" {
+  triggers_replace = [aws_lambda_invocation.import_drain.result]
+}
