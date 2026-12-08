@@ -31,7 +31,7 @@ COPY smithy-generated/control-plane-python-server/ /tmp/server/
 RUN pip install --no-cache-dir /tmp/server/ && rm -rf /tmp/server/
 
 # Install the database package, then remediate scanner findings in the SAME final layer:
-# upgrade setuptools (CVE-2025-47273; build toolchain, not a declared dep), and
+# upgrade setuptools (CVE-2025-47273, GHSA-xmj3-9gf7-h52w; build toolchain, not a declared dep), and
 # REMOVE msgpack — an orphan that nothing imports or declares (verified via grep +
 # pipdeptree --reverse), pulled in transiently and left behind. `pip uninstall -y` is a
 # no-op exit 0 if it is absent, so this stays safe.

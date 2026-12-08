@@ -40,7 +40,7 @@ COPY packages/sources/documents/kg-build/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Install the documents package, then remediate scanner findings in the SAME final layer:
-# upgrade setuptools (CVE-2025-47273; build toolchain, not a declared dep;
+# upgrade setuptools (CVE-2025-47273, GHSA-xmj3-9gf7-h52w; build toolchain, not a declared dep;
 # unconstrained — does not touch the boto3/botocore cap above), and REMOVE msgpack — an
 # orphan that nothing imports or declares (verified via grep + pipdeptree --reverse),
 # pulled in transiently and left behind. `pip uninstall -y` is a no-op exit 0 if absent.
@@ -52,7 +52,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # pip is NOT upgraded: installs run on the python3.12-pip RPM; see scripts/pip_sbom_check.py for why.
 COPY packages/sources/ /tmp/sources/
 RUN pip install --no-cache-dir /tmp/sources/ && rm -rf /tmp/sources/ && \
-    pip install --no-cache-dir --upgrade "setuptools>=78.1.1" && \
+    pip install --no-cache-dir --upgrade "setuptools>=84.2.1" && \
     pip uninstall -y msgpack && \
     python -c "import pathlib,shutil,sysconfig; dirs={sysconfig.get_paths()[k] for k in ('purelib','platlib')}; [shutil.rmtree(p,ignore_errors=True) for d in dirs for p in pathlib.Path(d).rglob('tests') if p.is_dir()]; [shutil.rmtree(p,ignore_errors=True) for d in dirs for p in pathlib.Path(d).rglob('test') if p.is_dir()]"
 
