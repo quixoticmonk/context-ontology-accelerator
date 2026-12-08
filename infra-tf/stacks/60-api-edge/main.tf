@@ -13,6 +13,7 @@ locals {
     "/namespaces/{namespaceId}/sources"                                      = local.sources_fn_arn
     "/namespaces/{namespaceId}/sources/{sourceId}"                           = local.sources_fn_arn
     "/namespaces/{namespaceId}/sources/{sourceId}/rescan"                    = local.sources_fn_arn
+    "/namespaces/{namespaceId}/sources/{sourceId}/stop"                      = local.sources_fn_arn
     "/namespaces/{namespaceId}/sources/{sourceId}/tables"                    = local.sources_fn_arn
     "/namespaces/{namespaceId}/sources/{sourceId}/tables/{tableId}"          = local.sources_fn_arn
     "/namespaces/{namespaceId}/sources/{sourceId}/approve"                   = local.sources_fn_arn
@@ -50,6 +51,14 @@ locals {
     "/namespaces/{namespaceId}/import-osi/upload-url" = local.metric_fn_arn
     "/namespaces/{namespaceId}/import-jobs/{jobId}"   = local.metric_fn_arn
     "/namespaces/{namespaceId}/export-osi"            = local.metric_fn_arn
+    # v0.4.0 metric additions: evaluate / import / export metrics + segments
+    "/namespaces/{namespaceId}/export-metrics"           = local.metric_fn_arn
+    "/namespaces/{namespaceId}/import-metrics"           = local.metric_fn_arn
+    "/namespaces/{namespaceId}/evaluate-metrics"         = local.metric_fn_arn
+    "/namespaces/{namespaceId}/evaluate-metrics/catalog" = local.metric_fn_arn
+    "/namespaces/{namespaceId}/evaluate-metrics/compile" = local.metric_fn_arn
+    "/namespaces/{namespaceId}/segments"                 = local.metric_fn_arn
+    "/namespaces/{namespaceId}/segments/{segmentId}"     = local.metric_fn_arn
 
     "/namespaces/{namespaceId}/induce"                                                = local.ontology_fn_arn
     "/namespaces/{namespaceId}/induce/jobs"                                           = local.ontology_fn_arn
@@ -93,11 +102,59 @@ locals {
     "/namespaces/{namespaceId}/validate/jobs/{jobId}"                                 = local.ontology_fn_arn
     "/system-health"                                                                  = local.ontology_fn_arn
 
+    # v0.4.0 governance Rules (standalone SHACL value + cross-field rules).
+    # Literal segments ordered before the greedy {ruleId} so API GW resolves
+    # /rules/import|infer|publish|draft|dry-run ahead of /rules/{ruleId}.
+    "/namespaces/{namespaceId}/rules"                      = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/rules/import"               = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/rules/import/upload-url"    = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/rules/import/jobs/{jobId}"  = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/rules/infer"                = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/rules/infer/jobs/{jobId}"   = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/rules/dry-run"              = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/rules/dry-run/jobs/{jobId}" = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/rules/publish"              = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/rules/draft"                = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/rules/{ruleId}"             = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/rules/{ruleId}/turtle"      = local.ontology_fn_arn
+
+    # v0.4.0 Ontology designer (Studio) — proposal editing, change sets,
+    # assistant chat, checks, query console, competency questions.
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio"                                  = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/graph"                            = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/term"                             = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/terms"                            = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/changes"                          = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/undo"                             = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/redo"                             = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/history"                          = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/rebase"                           = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/accept-preview"                   = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/messages"                         = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/events"                           = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/changesets"                       = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/changesets/{changeSetId}/preview" = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/changesets/{changeSetId}/apply"   = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/changesets/{changeSetId}/discard" = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/checks"                           = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/queries"                          = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/proposals/{proposalId}/studio/questions/{questionId}/check"     = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/studio/questions"                                               = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/studio/questions/{questionId}"                                  = local.ontology_fn_arn
+
+    # v0.4.0 Ontology versions + deployments.
+    "/namespaces/{namespaceId}/ontology/versions"                   = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/ontology/versions/{version}"         = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/ontology/versions/{version}/deploy"  = local.ontology_fn_arn
+    "/namespaces/{namespaceId}/ontology/deployments/{deploymentId}" = local.ontology_fn_arn
+
     "/namespaces/{namespaceId}/query"          = local.data_layer_fn_arn
     "/namespaces/{namespaceId}/translate"      = local.data_layer_fn_arn
     "/namespaces/{namespaceId}/kb/search"      = local.data_layer_fn_arn
     "/namespaces/{namespaceId}/graph/traverse" = local.data_layer_fn_arn
     "/namespaces/{namespaceId}/schema"         = local.data_layer_fn_arn
+    # v0.4.0 Ontology designer query console over the VKG (RunSparqlQuery).
+    "/namespaces/{namespaceId}/sparql" = local.data_layer_fn_arn
   }
 }
 
