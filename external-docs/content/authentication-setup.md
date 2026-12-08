@@ -142,6 +142,13 @@ The authorizer reads group memberships from the ID token. Configure your IdP to 
 | Keycloak | `groups` | Add "groups" mapper to client scope |
 | Auth0 | `https://your-app/groups` | Add a Rule/Action to include roles in token; set `group_claim` in `oidc_settings` to match |
 
+Some IdPs only emit a claim when the matching scope is requested. Okta, for
+example, returns a custom group scope's claim only when that scope is in the
+authorization request. List any such scopes in `oidcSettings.extraScopes`. They
+are appended to the standard `openid email profile` and requested by both the
+web app and the MCP proxy, so the IdP returns the claim the `groupClaim` setting
+then reads.
+
 ### 3. Configure the Authorizer Lambda
 
 You do **not** set these directly as Lambda environment variables — they're
@@ -179,6 +186,8 @@ app discovers its backends without a rebuild:
   "stage": "dev",
   "authority": "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_XXXXX",
   "clientId": "your-client-id",
+  "groupClaim": "groups",
+  "scope": "openid email profile",
   "apiEndpoint": "https://your-api.execute-api.us-east-1.amazonaws.com/prod/",
   "serveRuntimeArn": "arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/my-runtime"
 }
@@ -190,6 +199,8 @@ app discovers its backends without a rebuild:
 | `stage` | Environment name (e.g. `dev`) |
 | `authority` | OIDC issuer URL. For Cognito: `https://cognito-idp.{region}.amazonaws.com/{user-pool-id}` |
 | `clientId` | The OAuth client ID from the auth stack |
+| `groupClaim` | The IdP group-claim name, matching the authorizer's `GROUP_CLAIM_NAME`. The Profile page reads group memberships from this claim |
+| `scope` | OAuth scopes the web app requests. The standard `openid email profile` plus any `oidcSettings.extraScopes` |
 | `apiEndpoint` | The deployed API Gateway endpoint |
 | `serveRuntimeArn` | AgentCore Runtime ARN for SSE streaming queries |
 
