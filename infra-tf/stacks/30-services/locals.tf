@@ -66,6 +66,13 @@ locals {
   smus_domain_id               = data.aws_ssm_parameter.smus_domain_id.value
   smus_project_access_role_arn = data.aws_ssm_parameter.smus_project_access_role_arn.value
 
+  # AuthNZ handoff (published by 10-foundation). Threaded into metric-service
+  # for the v0.4.0 metric-grant check (ROLES + RRM reads on every request).
+  roles_table_arn                   = data.aws_ssm_parameter.roles_table_arn.value
+  roles_table_name                  = data.aws_ssm_parameter.roles_table_name.value
+  resource_role_mappings_table_arn  = data.aws_ssm_parameter.resource_role_mappings_table_arn.value
+  resource_role_mappings_table_name = data.aws_ssm_parameter.resource_role_mappings_table_name.value
+
   # ECR handoff (from stack 25-ecr)
   ontology_ecr_repository_url = data.aws_ssm_parameter.ontology_ecr_url.value
   vkg_ecr_repository_url      = data.aws_ssm_parameter.vkg_ecr_url.value
@@ -91,6 +98,13 @@ data "aws_ssm_parameter" "neptune_endpoint" { name = "${local.ssm_prefix}/storag
 data "aws_ssm_parameter" "neptune_cluster_arn" { name = "${local.ssm_prefix}/storage/neptune-cluster-arn-full" }
 
 data "aws_ssm_parameter" "namespaces_table_name" { name = "${local.ssm_prefix}/namespace/namespaces-table-name" }
+
+# AuthNZ tables (published by 10-foundation). Read here for metric-service's
+# v0.4.0 grant check; stack 50-agentcore already reads the same four params.
+data "aws_ssm_parameter" "roles_table_arn" { name = "${local.ssm_prefix}/authnz/roles-table-arn" }
+data "aws_ssm_parameter" "roles_table_name" { name = "${local.ssm_prefix}/authnz/roles-table-name" }
+data "aws_ssm_parameter" "resource_role_mappings_table_arn" { name = "${local.ssm_prefix}/authnz/resource-role-mappings-table-arn" }
+data "aws_ssm_parameter" "resource_role_mappings_table_name" { name = "${local.ssm_prefix}/authnz/resource-role-mappings-table-name" }
 
 # Idempotency-record table (10-foundation authnz) — clientToken retry records
 # for the create operations this stack's Lambdas serve.

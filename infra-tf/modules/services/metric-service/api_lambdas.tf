@@ -103,6 +103,25 @@ data "aws_iam_policy_document" "metric_api_policy" {
     ]
   }
 
+  # v0.4.0: metric-grant check reads Cedar policies from the Roles table
+  # (`coa_metrics.metric_grant.evaluate_for_principal`) and principal-to-role
+  # mappings from the RRM table (`coa_common.metric_grant_read.principal_keys`).
+  # Read-only; both Lambdas need it.
+  statement {
+    sid = "MetricGrantRead"
+    actions = [
+      "dynamodb:GetItem",
+      "dynamodb:BatchGetItem",
+      "dynamodb:Query",
+    ]
+    resources = [
+      var.roles_table_arn,
+      "${var.roles_table_arn}/index/*",
+      var.resource_role_mappings_table_arn,
+      "${var.resource_role_mappings_table_arn}/index/*",
+    ]
+  }
+
   # DynamoDB: import-jobs R/W (API enqueues + tracks async imports)
   statement {
     sid = "ImportJobsRW"
@@ -246,6 +265,24 @@ data "aws_iam_policy_document" "import_worker_policy" {
       "${local.sources_table_arn}/index/*",
       local.namespaces_table_arn,
       "${local.namespaces_table_arn}/index/*",
+    ]
+  }
+
+  # v0.4.0: metric-grant check. Same grant pattern as the metric_api
+  # Lambda: `coa_metrics.metric_grant` wraps the import-worker's
+  # ingestion path too, so it needs the same Roles + RRM read grants.
+  statement {
+    sid = "MetricGrantRead"
+    actions = [
+      "dynamodb:GetItem",
+      "dynamodb:BatchGetItem",
+      "dynamodb:Query",
+    ]
+    resources = [
+      var.roles_table_arn,
+      "${var.roles_table_arn}/index/*",
+      var.resource_role_mappings_table_arn,
+      "${var.resource_role_mappings_table_arn}/index/*",
     ]
   }
 

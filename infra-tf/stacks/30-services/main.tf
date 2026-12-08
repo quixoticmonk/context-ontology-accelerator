@@ -9,29 +9,33 @@
 module "metric_service" {
   source = "../../modules/services/metric-service"
 
-  allowed_origin               = local.allowed_origin
-  aoss_security_group_id       = local.aoss_security_group_id
-  bedrock_embed_model_id       = var.bedrock_embed_model_id
-  brand_env                    = local.brand_env
-  idempotency_table_arn        = local.idempotency_table_arn
-  idempotency_table_name       = local.idempotency_table_name
-  lambda_security_group_id     = local.lambda_security_group_id
-  import_drain_zip_path        = "${path.root}/../../artifacts/lambdas/import-drain.zip"
-  metric_service_zip_path      = "${path.root}/../../artifacts/lambdas/metric-service.zip"
-  name_prefix                  = local.name_prefix
-  namespaces_table_name        = local.namespaces_table_name
-  neptune_cluster_arn          = local.neptune_cluster_arn
-  neptune_endpoint             = local.neptune_endpoint
-  opensearch_collection_arn    = local.opensearch_collection_arn
-  opensearch_collection_name   = local.opensearch_collection_name
-  opensearch_endpoint          = local.opensearch_endpoint
-  private_subnet_ids           = local.private_subnet_ids
-  region                       = var.region
-  smus_domain_id               = local.smus_domain_id
-  smus_project_access_role_arn = local.smus_project_access_role_arn
-  sources_table_name           = local.sources_table_name_by_convention
-  ssm_prefix                   = local.ssm_prefix
-  vpc_id                       = local.vpc_id
+  allowed_origin                    = local.allowed_origin
+  aoss_security_group_id            = local.aoss_security_group_id
+  bedrock_embed_model_id            = var.bedrock_embed_model_id
+  brand_env                         = local.brand_env
+  idempotency_table_arn             = local.idempotency_table_arn
+  idempotency_table_name            = local.idempotency_table_name
+  lambda_security_group_id          = local.lambda_security_group_id
+  import_drain_zip_path             = "${path.root}/../../artifacts/lambdas/import-drain.zip"
+  metric_service_zip_path           = "${path.root}/../../artifacts/lambdas/metric-service.zip"
+  name_prefix                       = local.name_prefix
+  namespaces_table_name             = local.namespaces_table_name
+  neptune_cluster_arn               = local.neptune_cluster_arn
+  neptune_endpoint                  = local.neptune_endpoint
+  opensearch_collection_arn         = local.opensearch_collection_arn
+  opensearch_collection_name        = local.opensearch_collection_name
+  opensearch_endpoint               = local.opensearch_endpoint
+  private_subnet_ids                = local.private_subnet_ids
+  region                            = var.region
+  resource_role_mappings_table_arn  = local.resource_role_mappings_table_arn
+  resource_role_mappings_table_name = local.resource_role_mappings_table_name
+  roles_table_arn                   = local.roles_table_arn
+  roles_table_name                  = local.roles_table_name
+  smus_domain_id                    = local.smus_domain_id
+  smus_project_access_role_arn      = local.smus_project_access_role_arn
+  sources_table_name                = local.sources_table_name_by_convention
+  ssm_prefix                        = local.ssm_prefix
+  vpc_id                            = local.vpc_id
 }
 
 module "vkg" {

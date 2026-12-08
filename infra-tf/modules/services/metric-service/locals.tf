@@ -78,6 +78,12 @@ locals {
       OSI_BUCKET_NAME     = aws_s3_bucket.osi.bucket
       DATA_SOURCES_TABLE  = var.sources_table_name
       NAMESPACES_TABLE    = var.namespaces_table_name
+      # v0.4.0 metric-grant check: `coa_metrics.metric_grant` reads Cedar
+      # policies from `ROLES_TABLE_NAME` and principal-to-role mappings
+      # from `RRM_TABLE_NAME` on every request that hits the grant guard.
+      # Missing or empty → 503 "metric catalog unavailable" (fail-closed).
+      ROLES_TABLE_NAME = var.roles_table_name
+      RRM_TABLE_NAME   = var.resource_role_mappings_table_name
     },
     local.smus_env,
   )

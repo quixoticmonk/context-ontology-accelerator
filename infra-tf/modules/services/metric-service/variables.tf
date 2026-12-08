@@ -92,6 +92,26 @@ variable "namespaces_table_name" {
   type        = string
 }
 
+variable "resource_role_mappings_table_arn" {
+  description = "Resource Role Mappings (RRM) DDB table ARN (from authnz, SSM `/coa/authnz/resource-role-mappings-table-arn`). Required by the v0.4.0 metric-grant check: `coa_common.metric_grant_read` reads principal-to-role mappings on every request; an empty name raises `RuntimeError(\"RRM_TABLE_NAME is not configured\")`, which the grant wrapper translates to 503 \"metric catalog unavailable\"."
+  type        = string
+}
+
+variable "resource_role_mappings_table_name" {
+  description = "Resource Role Mappings (RRM) DDB table name. Injected as `RRM_TABLE_NAME` on both metric-service Lambdas (COA v0.4.0, metric-grant check)."
+  type        = string
+}
+
+variable "roles_table_arn" {
+  description = "Roles DDB table ARN (from authnz, SSM `/coa/authnz/roles-table-arn`). Required by the v0.4.0 metric-grant check: `coa_metrics.metric_grant.evaluate_for_principal` reads Cedar policies for the caller's roles on every request; a missing env var is caught by a bare `os.environ[]` read whose `KeyError` fails closed (grant 503)."
+  type        = string
+}
+
+variable "roles_table_name" {
+  description = "Roles DDB table name. Injected as `ROLES_TABLE_NAME` on both metric-service Lambdas (COA v0.4.0, metric-grant check)."
+  type        = string
+}
+
 variable "neptune_cluster_arn" {
   description = "Neptune cluster ARN for IAM scoping (from storage module). Uses cluster_resource_id form with a /* suffix for neptune-db data-access actions."
   type        = string
