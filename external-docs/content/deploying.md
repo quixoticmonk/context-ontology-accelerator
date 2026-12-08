@@ -1062,6 +1062,85 @@ cd infra-tf
 make apply-30-services
 ```
 
+### Release notes — v0.4.0
+
+Upstream v0.4.0 (`main` commit `9318d98a`) adds operator-facing behaviour
+changes. The Terraform surface for each is listed inline.
+
+**Tier-1 LLM matcher (serve)**: when `serve_tier1_llm_matcher=true`, the
+runtime runs spaCy first and the LLM matcher only when spaCy declines.
+Emits `TIER1_MATCHER_MODE=cascade` and pins `TIER1_MATCHER_MODEL_ID` to
+the query model (`bedrock_llm_model_id`). Default is off (`spacy`), so a
+fresh deploy still makes zero model calls on Tier-1 matching.
+
+**Query router**: an intent-classifier model runs before any tier.
+`bedrock_router_model_id` picks the router model (default
+`us.anthropic.claude-haiku-5-5`); set `router_enabled=false` as a
+rollback switch to force every request through the full tier cascade.
+
+**Runtime SHACL validation (serve)**: the runtime now loads published
+`constraints_shacl.ttl` / `r2rml.ttl` per namespace from the ontology
+bucket (threaded through as `SHACL_ARTIFACTS_BUCKET`) and validates
+result rows. Four switches, each off by default (runtime default
+applies):
+
+| Variable | Env var | Effect when set |
+|----------|---------|-----------------|
+| `shacl_validation_enabled` | `SHACL_VALIDATION_ENABLED` | `false` skips validation with reason `disabled` |
+| `shacl_blocking` | `SHACL_BLOCKING` | `true` withholds failing rows from the response |
+| `shacl_graph_validation_enabled` | `SHACL_GRAPH_VALIDATION_ENABLED` | `false` disables the namespace-graph check on Tier-3 answers |
+| `shacl_dr_validation_enabled` | `SHACL_DR_VALIDATION_ENABLED` | `false` disables the row check on Deep Reasoning tool results |
+
+**Metric grants (metric-service)**: a dependent-source grant check gates
+metric reads. `metric_grant_mode` controls the mode:
+
+- `strict` (default) — blocks a caller when any dependent source grant is
+  missing, with a `metric.grant.missing` EMF metric for observability.
+- `report` — logs and ships the EMF metric but still returns the result.
+  Combine with `metric_grant_report_until` (ISO-8601 UTC) to auto-close
+  the report window without a redeploy.
+
+A one-shot import-drain Lambda (`<prefix>-<env>-import-drain`) runs once
+on apply after the v0.4.0 grant check lands, to backfill the owner
+format on existing OSI imports. It is wired via `aws_lambda_invocation`
+with a `terraform_data` dependency; the apply blocks until the drain
+reports done.
+
+**Document-signal thresholds (serve)**: `doc_signal_min_score` (default
+`0.41`) and `doc_signal_standout_margin` (default `0.02`) now appear
+explicitly on the serve runtime, so the effective threshold is visible
+in the template and overridable per deploy.
+
+**Graph Tier 1 (serve)**: ships dark — `serve_graph_tier1=true` opts the
+deployment in deployment-wide. `serve_tier1_refresh_interval_s` overrides
+the hourly refresh cadence.
+
+**Bedrock Guardrails opt-out (serve)**: `serve_guardrails_disabled=false`
+makes it explicit in tfvars; a `true` value fails plan (variable
+validation rejects it) and must be set via a separate per-deploy
+override. Upstream hard-rejects it in prod.
+
+**Deny-Bedrock aspect (IAM)**: a new shared module
+`infra-tf/modules/shared/deny-bedrock/` renders three explicit-deny
+policies (normal, bedrock_role, serve_runtime) that match upstream's
+`DenyBedrock` CDK aspect. Every services stack instantiates the module,
+but with empty role lists on first apply — policies are created, no
+attachments. **Activation is deferred**: several roles here hold
+`bedrock:InvokeModel` on `inference-profile/*` + `foundation-model/*`
+directly, and attaching the normal deny would break metric matching,
+ontology induction, document ingestion, SQL generation, and query
+answering. See `infra-tf/modules/shared/deny-bedrock/README.md` and the
+in-stack comments for the activation plan.
+
+**Preprocessing (sources)**: upstream v0.4.0 switches document
+preprocessing from a Lambda function to an ECS Fargate task (8 vCPU /
+16 GiB tier). Our downstream still runs preprocessing as
+`aws_lambda_function.preprocessing` under the Lambda base image; the
+ECS migration is listed in Appendix C of `COA_sync_releases_TF.md` as a
+follow-up. Operationally this means the preprocessing container has the
+Lambda runtime surface (~10 GiB disk, 15-minute timeout) rather than
+Fargate's larger budget until that port lands.
+
 ## Tearing Down
 
 The reverse-order teardown mirrors the deploy sequence. `make down-all`
