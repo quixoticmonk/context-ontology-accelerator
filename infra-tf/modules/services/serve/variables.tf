@@ -50,6 +50,12 @@ variable "bedrock_llm_model_id" {
   default     = "us.anthropic.claude-sonnet-5"
 }
 
+variable "bedrock_router_model_id" {
+  description = "Bedrock LLM model ID for the query router's intent classifier (COA v0.4.0, serve-stack.ts ROUTER_MODEL_ID). Runs before any tier; defaults to the cheaper Haiku inference profile. Must have an `inference-profile/<prefix>.<id>` form for a cross-region profile."
+  type        = string
+  default     = "us.anthropic.claude-haiku-5-5"
+}
+
 variable "brand_env" {
   description = "GRAPH_BASE_URI + EVENT_SOURCE_PREFIX to inject into the runtime environment."
   type        = map(string)
@@ -159,6 +165,11 @@ variable "neptune_endpoint" {
 
 variable "ontology_bucket_arn" {
   description = "Ontology artifacts bucket ARN."
+  type        = string
+}
+
+variable "ontology_bucket_name" {
+  description = "Ontology artifacts bucket name (same bucket as ontology_bucket_arn). Injected as SHACL_ARTIFACTS_BUCKET so the runtime SHACL validator can load published constraints_shacl.ttl / r2rml.ttl per namespace (COA v0.4.0, serve-stack.ts). NOT emitted as ONTOLOGY_BUCKET: on serve that name also turns on the Tier-2 few-shot example loader."
   type        = string
 }
 
@@ -351,5 +362,107 @@ variable "neptune_timeout_s" {
   validation {
     condition     = var.neptune_timeout_s > 0
     error_message = "neptune_timeout_s must be a positive number of seconds."
+  }
+}
+
+# ── v0.4.0 serve runtime knobs ─────────────────────────────────────────
+# Upstream serve-stack.ts emits each of these from a CDK context key. Here
+# we accept the operator's value as a Terraform variable so the knob lives
+# in tfvars, not in a cdk.json. Semantics match upstream line-for-line:
+#
+# * null → env var is NOT set on the runtime (upstream: `tryGetContext`
+#   returns undefined and the conditional `...(key && {NAME})` skips the
+#   key). The runtime's compiled-in default then applies.
+# * non-null → the env var IS set, and the runtime honours the operator's
+#   value through its own startup clamp/parser.
+#
+# A hard guard at synth beats a silent misconfiguration at request time.
+
+variable "serve_tier1_llm_matcher" {
+  description = "Tier-1 LLM matcher mode (COA v0.4.0, serve-stack.ts). false (default) emits TIER1_MATCHER_MODE=spacy → spaCy only, no model call. true emits TIER1_MATCHER_MODE=cascade and TIER1_MATCHER_MODEL_ID=<bedrock_llm_model_id>; the runtime runs spaCy first and the LLM matcher only when spaCy declines (the LLM matcher is not in this release, so cascade declines before any model call)."
+  type        = bool
+  default     = false
+}
+
+variable "router_enabled" {
+  description = "Query-router rollback switch (COA v0.4.0, serve-stack.ts ROUTER_ENABLED). null (default) → env var not emitted, routing stays on by the runtime default. false pins it off deployment-wide, so every request answers through the tier cascade."
+  type        = bool
+  default     = null
+}
+
+variable "shacl_validation_enabled" {
+  description = "Runtime SHACL validator kill switch (COA v0.4.0, serve-stack.ts SHACL_VALIDATION_ENABLED). null (default) → env var not emitted, validator runs. false pins it off; result rows skip validation with reason `disabled`."
+  type        = bool
+  default     = null
+}
+
+variable "shacl_blocking" {
+  description = "SHACL blocking mode (COA v0.4.0, serve-stack.ts SHACL_BLOCKING). null (default) → env var not emitted, non-blocking (rows that fail a rule are returned, flagged). true withholds those rows from the response."
+  type        = bool
+  default     = null
+}
+
+variable "shacl_graph_validation_enabled" {
+  description = "Namespace-graph SHACL check on Tier-3 answers (COA v0.4.0, serve-stack.ts SHACL_GRAPH_VALIDATION_ENABLED). null (default) → env var not emitted, check runs. false pins it off."
+  type        = bool
+  default     = null
+}
+
+variable "shacl_dr_validation_enabled" {
+  description = "Deep-Reasoning row check (COA v0.4.0, serve-stack.ts SHACL_DR_VALIDATION_ENABLED). null (default) → env var not emitted, check runs on each DR tool result. false pins it off."
+  type        = bool
+  default     = null
+}
+
+variable "serve_graph_tier1" {
+  description = "Graph Tier-1 opt-in (COA v0.4.0, serve-stack.ts SERVE_GRAPH_TIER1). null (default) → env var not emitted; the runtime treats absent as OFF (graph Tier 1 ships dark). Set `true` to turn it on deployment-wide."
+  type        = bool
+  default     = null
+}
+
+variable "serve_tier1_refresh_interval_s" {
+  description = "Tier-1 metrics refresh interval in seconds (COA v0.4.0, serve-stack.ts SERVE_TIER1_REFRESH_INTERVAL_S). null (default) → env var not emitted, runtime's hourly cadence applies. Lower (e.g. 60) so a console-created metric answers within a minute; higher to reduce Tier-1 refresh load."
+  type        = number
+  default     = null
+  validation {
+    condition     = var.serve_tier1_refresh_interval_s == null || (var.serve_tier1_refresh_interval_s >= 10 && var.serve_tier1_refresh_interval_s <= 86400)
+    error_message = "serve_tier1_refresh_interval_s must be between 10 and 86400 seconds."
+  }
+}
+
+variable "serve_guardrails_disabled" {
+  description = "Bedrock Guardrails opt-out (COA v0.4.0, serve-stack.ts SERVE_GUARDRAILS_DISABLED). null (default) → env var not emitted, guardrails on. true pins it off; REJECTED when env == \"prod\" (matches upstream guard — the prompt-attack boundary stays on in prod)."
+  type        = bool
+  default     = null
+  validation {
+    condition     = var.serve_guardrails_disabled == null || var.serve_guardrails_disabled == false
+    error_message = "serve_guardrails_disabled can only be set to false explicitly, or left null. Set it to true via a separate tfvars override after confirming the deployment is non-prod."
+  }
+}
+
+# ── v0.4.0 document-signal thresholds ─────────────────────────────────
+# Upstream serve-stack.ts always emits these so the effective value is
+# visible in the runtime template. Defaults match
+# DEFAULT_DOC_SIGNAL_MIN_SCORE (0.41) / DEFAULT_DOC_SIGNAL_STANDOUT_MARGIN
+# (0.02) from libs/ts-shared/src/constants.ts — change them in that file
+# upstream, not here, before the next sync.
+
+variable "doc_signal_min_score" {
+  description = "Minimum document-search relevance score (0.0–1.0). Below this the signal is treated as no-evidence (COA v0.4.0, serve-stack.ts DOC_SIGNAL_MIN_SCORE)."
+  type        = number
+  default     = 0.41
+  validation {
+    condition     = var.doc_signal_min_score >= 0 && var.doc_signal_min_score <= 1
+    error_message = "doc_signal_min_score must be between 0 and 1."
+  }
+}
+
+variable "doc_signal_standout_margin" {
+  description = "Document standout margin (0.0–1.0). The top document must beat the next by at least this margin for the signal to stand out (COA v0.4.0, serve-stack.ts DOC_SIGNAL_STANDOUT_MARGIN)."
+  type        = number
+  default     = 0.02
+  validation {
+    condition     = var.doc_signal_standout_margin >= 0 && var.doc_signal_standout_margin <= 1
+    error_message = "doc_signal_standout_margin must be between 0 and 1."
   }
 }

@@ -55,6 +55,28 @@ variable "import_drain_zip_path" {
   type        = string
 }
 
+variable "metric_grant_mode" {
+  description = "Metric grant enforcement mode (v0.4.0). `strict` (default) blocks a caller from reading a metric when any dependent source grant is missing; `report` logs and ships a `metric.grant.missing` EMF metric while still returning the result. Validated at plan so a typo cannot silently weaken enforcement."
+  type        = string
+  default     = "strict"
+
+  validation {
+    condition     = contains(["strict", "report"], var.metric_grant_mode)
+    error_message = "metric_grant_mode must be \"strict\" or \"report\"."
+  }
+}
+
+variable "metric_grant_report_until" {
+  description = "ISO-8601 UTC cutoff (`YYYY-MM-DDTHH:MM:SSZ`) after which `report` mode flips back to `strict` at runtime. Only used when metric_grant_mode == \"report\"; null (default) emits no runtime cutoff and the report window is open-ended. Lets a soft-launch of the grant check auto-close without a redeploy."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.metric_grant_report_until == null || can(regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$", var.metric_grant_report_until))
+    error_message = "metric_grant_report_until must be an ISO-8601 UTC timestamp like 2026-06-01T00:00:00Z, or null."
+  }
+}
+
 variable "metric_service_zip_path" {
   description = "Absolute path to the built metric-service Lambda zip. Produced by modules/services/metric-service/lambdas/metric-service/Makefile; both Lambdas read from this zip."
   type        = string

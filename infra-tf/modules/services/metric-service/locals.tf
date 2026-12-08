@@ -82,8 +82,21 @@ locals {
     local.smus_env,
   )
 
+  # ── v0.4.0 metric-grant mode env fragment ────────────────────────────
+  # Mode is always emitted so the effective policy is visible in the
+  # Lambda template; the report cutoff is only emitted in report mode and
+  # only when the operator supplied one (open-ended report window stays
+  # silent on the Lambda, not "null").
+  metric_grant_env = merge(
+    { METRIC_GRANT_MODE = var.metric_grant_mode },
+    (var.metric_grant_mode == "report" && var.metric_grant_report_until != null) ? {
+      METRIC_GRANT_REPORT_UNTIL = var.metric_grant_report_until
+    } : {},
+  )
+
   metric_api_env = merge(
     local.common_env,
+    local.metric_grant_env,
     {
       EVENTBRIDGE_BUS_NAME = var.event_bus_name
       ALLOWED_ORIGIN       = var.allowed_origin
@@ -95,6 +108,7 @@ locals {
 
   import_worker_env = merge(
     local.common_env,
+    local.metric_grant_env,
     {
       IMPORT_QUEUE_URL  = aws_sqs_queue.import.url
       IMPORT_JOBS_TABLE = aws_dynamodb_table.import_jobs.name

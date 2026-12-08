@@ -34,6 +34,7 @@ module "serve" {
   neptune_cluster_arn               = local.neptune_cluster_arn
   neptune_endpoint                  = local.neptune_endpoint
   ontology_bucket_arn               = local.ontology_bucket_arn
+  ontology_bucket_name              = local.ontology_bucket_name
   opensearch_collection_arn         = local.opensearch_collection_arn
   opensearch_collection_name        = local.opensearch_collection_name
   opensearch_endpoint               = local.opensearch_endpoint

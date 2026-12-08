@@ -35,12 +35,17 @@ locals {
 
   aoss_proxy_zip_hash = try(filebase64sha256(var.aoss_proxy_zip_path), null)
 
+  # ── v0.4.0 Tier-1 matcher mode (always emitted) ──────────────────────
+  # spacy → spaCy only, no model call; cascade → spaCy first, LLM matcher
+  # only when spaCy declines. Matches upstream serve-stack.ts.
+  tier1_matcher_mode = var.serve_tier1_llm_matcher ? "cascade" : "spacy"
+
   # ── Optional serve env knobs (presence-checked merge) ────────────────
-  # Three retrieval / timeout levers from upstream serve-stack. Unset →
-  # the Python runtime's own compiled-in default applies, and the env var
-  # is not emitted at all (keeps the code the single source of truth for
-  # "default"). Set → the operator-chosen value lands, clamped by the
-  # runtime (not here).
+  # Retrieval / timeout / SHACL / routing levers from upstream serve-stack.
+  # Unset → the Python runtime's own compiled-in default applies, and the
+  # env var is not emitted at all (keeps the code the single source of
+  # truth for "default"). Set → the operator-chosen value lands, clamped
+  # by the runtime (not here).
   serve_optional_env = merge(
     var.serve_nl2sql_graph_expand != null ? {
       SERVE_NL2SQL_GRAPH_EXPAND = tostring(var.serve_nl2sql_graph_expand)
@@ -56,6 +61,41 @@ locals {
     # cannot send per-request options). Unset → recommended set (COA v0.3.9).
     var.serve_deep_reasoning_default_options != null ? {
       DEEP_REASONING_DEFAULT_OPTIONS = var.serve_deep_reasoning_default_options
+    } : {},
+    # v0.4.0: cascade mode pins the Tier-1 LLM matcher model to the query
+    # model, matching upstream's `queryModel` reuse. Only emitted in
+    # cascade; spacy mode leaves it unset.
+    var.serve_tier1_llm_matcher ? {
+      TIER1_MATCHER_MODEL_ID = var.bedrock_llm_model_id
+    } : {},
+    # v0.4.0: router rollback switch (false pins the tier cascade on).
+    var.router_enabled != null ? {
+      ROUTER_ENABLED = tostring(var.router_enabled)
+    } : {},
+    # v0.4.0: runtime SHACL switches. Each absent → runtime's own default.
+    var.shacl_validation_enabled != null ? {
+      SHACL_VALIDATION_ENABLED = tostring(var.shacl_validation_enabled)
+    } : {},
+    var.shacl_blocking != null ? {
+      SHACL_BLOCKING = tostring(var.shacl_blocking)
+    } : {},
+    var.shacl_graph_validation_enabled != null ? {
+      SHACL_GRAPH_VALIDATION_ENABLED = tostring(var.shacl_graph_validation_enabled)
+    } : {},
+    var.shacl_dr_validation_enabled != null ? {
+      SHACL_DR_VALIDATION_ENABLED = tostring(var.shacl_dr_validation_enabled)
+    } : {},
+    # v0.4.0: graph Tier-1 opt-in (runtime treats absent as OFF).
+    var.serve_graph_tier1 != null ? {
+      SERVE_GRAPH_TIER1 = tostring(var.serve_graph_tier1)
+    } : {},
+    # v0.4.0: Tier-1 refresh cadence override.
+    var.serve_tier1_refresh_interval_s != null ? {
+      SERVE_TIER1_REFRESH_INTERVAL_S = tostring(var.serve_tier1_refresh_interval_s)
+    } : {},
+    # v0.4.0: guardrails disable (hard-rejected in prod via variable validation).
+    var.serve_guardrails_disabled != null ? {
+      SERVE_GUARDRAILS_DISABLED = tostring(var.serve_guardrails_disabled)
     } : {},
   )
 
@@ -118,5 +158,20 @@ locals {
     BEDROCK_MODEL_ID             = var.bedrock_llm_model_id
     BEDROCK_EMBED_MODEL_ID       = var.bedrock_embed_model_id
     ALLOWED_OVERRIDE_MODELS      = join(",", var.allowed_override_models)
+    # v0.4.0: query-router intent-classifier model, run before any tier.
+    # Always emitted so the effective router model is visible in the template.
+    ROUTER_MODEL_ID = var.bedrock_router_model_id
+    # v0.4.0: Tier-1 matcher mode. Always emitted so the effective mode is
+    # visible in the template.
+    TIER1_MATCHER_MODE = local.tier1_matcher_mode
+    # v0.4.0: ontology-artifacts bucket for runtime SHACL validation. When
+    # set, the runtime loads published constraints_shacl.ttl / r2rml.ttl per
+    # namespace and validates result rows. NOT ONTOLOGY_BUCKET: on serve
+    # that name also turns on the Tier-2 few-shot example loader.
+    SHACL_ARTIFACTS_BUCKET = var.ontology_bucket_name
+    # v0.4.0: document-signal thresholds. Always emitted so the effective
+    # values are visible in the template.
+    DOC_SIGNAL_MIN_SCORE       = tostring(var.doc_signal_min_score)
+    DOC_SIGNAL_STANDOUT_MARGIN = tostring(var.doc_signal_standout_margin)
   })
 }

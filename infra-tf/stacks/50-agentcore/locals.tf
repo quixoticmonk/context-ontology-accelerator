@@ -39,6 +39,7 @@ locals {
   athena_results_bucket_name = data.aws_ssm_parameter.athena_results_bucket_name.value
   athena_spill_bucket_name   = data.aws_ssm_parameter.athena_spill_bucket_name.value
   ontology_bucket_arn        = data.aws_ssm_parameter.ontology_bucket_arn.value
+  ontology_bucket_name       = data.aws_ssm_parameter.ontology_bucket_name.value
   opensearch_collection_arn  = data.aws_ssm_parameter.opensearch_collection_arn.value
   opensearch_collection_name = data.aws_ssm_parameter.opensearch_collection_name.value
   opensearch_endpoint        = data.aws_ssm_parameter.opensearch_endpoint.value
@@ -92,6 +93,7 @@ data "aws_ssm_parameter" "aoss_vpc_endpoint_id" { name = "${local.ssm_prefix}/ne
 data "aws_ssm_parameter" "athena_results_bucket_name" { name = "${local.ssm_prefix}/storage/athena-results-bucket-name" }
 data "aws_ssm_parameter" "athena_spill_bucket_name" { name = "${local.ssm_prefix}/storage/athena-spill-bucket-name" }
 data "aws_ssm_parameter" "ontology_bucket_arn" { name = "${local.ssm_prefix}/storage/ontology-bucket-arn" }
+data "aws_ssm_parameter" "ontology_bucket_name" { name = "${local.ssm_prefix}/storage/ontology-bucket-name" }
 data "aws_ssm_parameter" "opensearch_collection_arn" { name = "${local.ssm_prefix}/storage/opensearch-collection-arn" }
 data "aws_ssm_parameter" "opensearch_collection_name" { name = "${local.ssm_prefix}/opensearch/collection-name" }
 data "aws_ssm_parameter" "opensearch_endpoint" { name = "${local.ssm_prefix}/opensearch/endpoint" }
