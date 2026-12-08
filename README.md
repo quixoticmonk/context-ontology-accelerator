@@ -6,8 +6,7 @@
 > and connectors stay in sync with upstream via periodic release-tag
 > syncs; the upstream `infra/` tree is deliberately absent.
 >
-> **Synced to upstream:** [`v0.3.11`](https://github.com/aws/context-ontology-accelerator/releases/tag/v0.3.11)
-> (commit `5dd33d7`, synced 2026-11-19 from
+> **Synced to upstream:** `v0.4.0` (commit [`9318d98a`](https://github.com/aws/context-ontology-accelerator/commit/9318d98a), synced 2026-12-08 from upstream/main — no v0.4.0 tag was published) from
 > [github.com/aws/context-ontology-accelerator](https://github.com/aws/context-ontology-accelerator)).
 > Sync procedure: [`COA_sync_releases_TF.md`](COA_sync_releases_TF.md).
 > Each sync commit carries an `Upstream-Release:` git trailer so the
@@ -69,8 +68,10 @@ semantic-context/
 │   ├── sources/                 # Unified data source ingestion (database + documents)
 │   ├── ontology-engine/         # Ontology induction, reasoning (HermiT/ELK)
 │   ├── metric-service/          # Metric authoring and resolution
+│   ├── metric-graph/            # Parameterized graph (SPARQL) metrics: binding, fragment composition, export (graph sources)
 │   ├── vkg/                     # Virtual Knowledge Graph (Ontop)
 │   ├── mcp-server/              # MCP tools for AI agents
+│   ├── mcp-proxy/               # Stdio bridge from local MCP clients to the MCP server on AgentCore Runtime
 │   ├── context-manager/         # Serve layer Context Manager (query orchestration, upstream clients)
 │   └── web-app/                 # React + Cloudscape frontend
 ├── libs/common/         # Shared Python config, logging, exceptions
