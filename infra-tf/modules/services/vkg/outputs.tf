@@ -25,3 +25,13 @@ output "task_definition_family" {
   description = "VKG task-definition template family. Per-namespace revisions are registered under a derived family at runtime."
   value       = aws_ecs_task_definition.this.family
 }
+
+
+output "all_role_names" {
+  description = "Names of every IAM role the vkg module creates (v0.4.0 deny-bedrock aspect)."
+  value = [
+    aws_iam_role.task.name,
+    aws_iam_role.execution.name,
+    aws_iam_role.reload.name,
+  ]
+}

@@ -15,3 +15,9 @@ output "runtime_role_arn" {
   description = "MCP AgentCore Runtime execution IAM role ARN."
   value       = aws_iam_role.mcp_runtime.arn
 }
+
+
+output "runtime_role_name" {
+  description = "Name of the MCP AgentCore runtime role (v0.4.0 deny-bedrock serve_runtime variant)."
+  value       = aws_iam_role.mcp_runtime.name
+}

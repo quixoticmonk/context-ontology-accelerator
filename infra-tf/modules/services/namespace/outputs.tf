@@ -60,3 +60,24 @@ output "system_project_id" {
   description = "DataZone system project ID (owns shared form and asset types)."
   value       = local.system_project_id
 }
+
+
+output "all_role_names" {
+  description = "Names of every IAM role the namespace module creates (v0.4.0 deny-bedrock aspect)."
+  value = [
+    aws_iam_role.namespace_api.name,
+    aws_iam_role.roles_api.name,
+    aws_iam_role.platform_roles_api.name,
+    aws_iam_role.grants_api.name,
+    aws_iam_role.del_sources.name,
+    aws_iam_role.del_metrics.name,
+    aws_iam_role.del_ontology.name,
+    aws_iam_role.del_platform.name,
+    aws_iam_role.del_finalize.name,
+    aws_iam_role.del_mark_failed.name,
+    aws_iam_role.sfn.name,
+    aws_iam_role.smus_exec.name,
+    aws_iam_role.dz_project_access.name,
+    aws_iam_role.login.name,
+  ]
+}

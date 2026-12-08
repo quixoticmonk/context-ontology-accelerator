@@ -45,3 +45,13 @@ output "task_definition_family" {
   description = "ECS task definition family for the ontology-engine."
   value       = aws_ecs_task_definition.this.family
 }
+
+
+output "all_role_names" {
+  description = "Names of every IAM role the ontology module creates (v0.4.0 deny-bedrock aspect)."
+  value = [
+    aws_iam_role.api_proxy.name,
+    aws_iam_role.execution.name,
+    aws_iam_role.task.name,
+  ]
+}

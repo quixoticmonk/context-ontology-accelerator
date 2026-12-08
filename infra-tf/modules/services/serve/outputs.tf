@@ -30,3 +30,16 @@ output "runtime_role_arn" {
   description = "AgentCore Runtime IAM role ARN (consumer query principal)."
   value       = aws_iam_role.runtime.arn
 }
+
+
+output "all_role_names" {
+  description = "Names of every IAM role the serve module creates. `runtime` is the AgentCore runtime (deny-bedrock serve_runtime variant); `aoss_proxy` takes the normal variant."
+  value = [
+    aws_iam_role.aoss_proxy.name,
+  ]
+}
+
+output "runtime_role_name" {
+  description = "Name of the serve AgentCore runtime role (v0.4.0 deny-bedrock serve_runtime variant)."
+  value       = aws_iam_role.runtime.name
+}

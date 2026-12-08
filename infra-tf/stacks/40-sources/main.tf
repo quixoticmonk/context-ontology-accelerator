@@ -127,3 +127,18 @@ resource "aws_ssm_parameter" "doc_deletion_state_machine_arn" {
   type  = "String"
   value = module.sources.doc_deletion_state_machine_arn
 }
+
+
+# ─── v0.4.0 deny-bedrock aspect ────────────────────────────────────────
+# Same strategy as 30-services: the shared policies exist, the role
+# attachments stay empty on first apply. db_connector, preprocessing,
+# kg_build_task, bulk_review_worker and the batch_inference role all call
+# `bedrock:InvokeModel` today; activating the deny requires narrowing each
+# of those grants to the embedding-only surface the deny permits first.
+
+module "deny_bedrock" {
+  source = "../../modules/shared/deny-bedrock"
+
+  name_prefix       = local.name_prefix
+  normal_role_names = []
+}

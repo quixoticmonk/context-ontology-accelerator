@@ -43,3 +43,17 @@ resource "aws_ssm_parameter" "namespaces_table_arn" {
   type  = "String"
   value = module.namespace.namespaces_table_arn
 }
+
+
+# ─── v0.4.0 deny-bedrock aspect ────────────────────────────────────────
+# namespace roles look safe to deny (none call Bedrock directly) but we
+# wire empty on first apply to keep the stack's deny posture uniform with
+# the services stacks until each role's grants are audited and the
+# activation plan (see stacks/30-services/main.tf) is executed.
+
+module "deny_bedrock" {
+  source = "../../modules/shared/deny-bedrock"
+
+  name_prefix       = local.name_prefix
+  normal_role_names = []
+}

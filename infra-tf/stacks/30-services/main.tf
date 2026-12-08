@@ -130,3 +130,30 @@ resource "aws_ssm_parameter" "vkg_cluster_name" {
   type  = "String"
   value = module.vkg.cluster_name
 }
+
+
+# ─── v0.4.0 deny-bedrock aspect ────────────────────────────────────────
+# Shared `deny_bedrock` module is wired in every services stack but with
+# EMPTY role lists on first apply. The three deny policies are created and
+# available; attaching them is deferred until each role's existing Bedrock
+# grants have been narrowed to the embedding-only surface the deny permits.
+#
+# Several roles here (ontology/api_proxy for induction and chat, every
+# metric_api/import_worker path for embeddings and tier-1 matcher) already
+# hold `bedrock:InvokeModel` on `inference-profile/*` + `foundation-model/*`.
+# The normal deny variant would deny all of those except the embedding
+# models in `OPEN_EMBEDDING_MODEL_IDS`. Enabling it now would break
+# metric matching, ontology induction, and SQL generation.
+#
+# Activation plan (follow-up branch):
+#   1. Narrow each role's `bedrock:InvokeModel` resources to the exact
+#      inference-profile ARN(s) it needs (embedding model + any chat model).
+#   2. For roles that need only the embedding model, add their names here.
+#   3. Confirm no plan diff on an existing deploy, then apply.
+
+module "deny_bedrock" {
+  source = "../../modules/shared/deny-bedrock"
+
+  name_prefix       = local.name_prefix
+  normal_role_names = []
+}

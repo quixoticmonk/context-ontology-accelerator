@@ -88,3 +88,33 @@ resource "aws_ssm_parameter" "aoss_proxy_fn_arn" {
   type  = "String"
   value = module.serve.aoss_proxy_fn_arn
 }
+
+
+# ─── v0.4.0 deny-bedrock aspect ────────────────────────────────────────
+# Shared `deny_bedrock` module is wired with empty role lists on first
+# apply. Attachment is deferred for two reasons:
+#
+#   * Our serve/mcp modules attach `bedrock:InvokeModel` / `Converse*`
+#     directly to the runtime role, so denying Bedrock there would stop
+#     serve from answering queries. Upstream avoids this by splitting the
+#     runtime role from a dedicated `<prefix>-<env>-serve-bedrock` role
+#     that holds the query-model + SessionMemory grants.
+#   * The aoss-proxy Lambda role only calls OpenSearch, so denying
+#     Bedrock there is safe -- but attaching requires a confirming plan
+#     diff on an existing deploy.
+#
+# Activation plan (follow-up branch):
+#   1. Split the serve runtime role from a new bedrock role, move the
+#      Bedrock + SessionMemory grants, grant the runtime `sts:AssumeRole`
+#      on the bedrock role.
+#   2. Here, pass the aoss-proxy role as `normal_role_names`, the runtime
+#      roles as `serve_runtime_role_names`, and the new bedrock role as
+#      `bedrock_role_names` with `bedrock_role_query_model_ids` and
+#      `bedrock_role_memory_arn` set.
+
+module "deny_bedrock" {
+  source = "../../modules/shared/deny-bedrock"
+
+  name_prefix       = local.name_prefix
+  normal_role_names = []
+}

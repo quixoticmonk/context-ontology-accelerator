@@ -40,3 +40,14 @@ output "import_dlq_recovery_fn_arn" {
   description = "Import DLQ recovery Lambda function ARN. Triggered off the metric-import DLQ; deliberately out-of-VPC (see api_lambdas.tf section header)."
   value       = aws_lambda_function.import_dlq_recovery.arn
 }
+
+
+output "all_role_names" {
+  description = "Names of every IAM role the metric-service module creates (v0.4.0 deny-bedrock aspect)."
+  value = [
+    aws_iam_role.metric_api.name,
+    aws_iam_role.import_worker.name,
+    aws_iam_role.import_dlq_recovery.name,
+    aws_iam_role.import_drain.name,
+  ]
+}

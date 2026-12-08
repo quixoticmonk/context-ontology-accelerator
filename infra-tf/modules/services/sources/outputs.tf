@@ -200,3 +200,37 @@ output "sources_api_role_arn" {
   description = "Sources API Lambda execution role ARN. The namespace deletion pipeline's DeleteSources Lambda invokes the sources API by function ARN, but callers that need to grant sources-api additional permissions bind against this role."
   value       = aws_iam_role.sources_api.arn
 }
+
+
+# ─── v0.4.0 deny-bedrock aspect ────────────────────────────────────────
+# Names of every IAM role the sources module creates. Consumed by the
+# `deny_bedrock` shared module in `stacks/40-sources`. Mirrors upstream's
+# `DenyBedrock` CDK aspect walking the sources stack.
+
+output "all_role_names" {
+  description = "Names of every IAM role the sources module creates (v0.4.0 deny-bedrock aspect)."
+  value = [
+    aws_iam_role.sfn_db_scan.name,
+    aws_iam_role.federated_catalog.name,
+    aws_iam_role.federation_provisioner.name,
+    aws_iam_role.db_connector.name,
+    aws_iam_role.db_enrichment_execution.name,
+    aws_iam_role.db_enrichment_task.name,
+    aws_iam_role.db_scan_reaper.name,
+    aws_iam_role.db_scan_trigger.name,
+    aws_iam_role.bulk_review_worker.name,
+    aws_iam_role.sources_api.name,
+    aws_iam_role.lakeformation_admin.name,
+    aws_iam_role.source_delete_worker.name,
+    aws_iam_role.glue_event_rescan.name,
+    aws_iam_role.rescan_scheduler.name,
+    aws_iam_role.preprocessing.name,
+    aws_iam_role.kg_build_execution.name,
+    aws_iam_role.kg_build_task.name,
+    aws_iam_role.batch_inference.name,
+    aws_iam_role.doc_cleanup.name,
+    aws_iam_role.doc_trigger.name,
+    aws_iam_role.sfn_doc_ingestion.name,
+    aws_iam_role.sfn_doc_deletion.name,
+  ]
+}

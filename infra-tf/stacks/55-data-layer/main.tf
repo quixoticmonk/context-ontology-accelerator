@@ -21,3 +21,17 @@ module "data_layer" {
   ssm_prefix                 = local.ssm_prefix
   vpc_id                     = local.vpc_id
 }
+
+
+# ─── v0.4.0 deny-bedrock aspect ────────────────────────────────────────
+# Data-layer api role calls `bedrock-agentcore:InvokeAgentRuntime` directly,
+# so denying bedrock-agentcore:* there would stop it from reaching the serve
+# runtime. Wired empty until the role is narrowed per the activation plan
+# in stacks/30-services/main.tf.
+
+module "deny_bedrock" {
+  source = "../../modules/shared/deny-bedrock"
+
+  name_prefix       = local.name_prefix
+  normal_role_names = []
+}
