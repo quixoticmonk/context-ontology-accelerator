@@ -27,6 +27,16 @@ version-check:
 lint: version-check
 	pnpm nx run-many -t lint
 
+## Name each CDK change on this branch (vs origin/main) whose terraform/ root did not change.
+tf-sync-check:
+	@python3 scripts/ci/tf-sync-check.py
+
+## Compare the Terraform cdk-tf derives from the CDK app with terraform/ (internal-docs/design/terraform-drift-check.md).
+## CASE=dev ROOTS=sources narrow the run; CDK_TF names the cdk-tf command.
+## Run `make generate` first, with terraform and cdk-tf on PATH (terraform/README.md, Running the drift check locally).
+tf-drift-check:
+	PYTHONPATH=scripts/terraform python3 -m drift $(foreach c,$(CASE),--case $(c)) $(foreach r,$(ROOTS),--root $(r))
+
 test: test-unit
 
 ## Per-package unit tests (Nx) plus the repo-level suite in tests/unit, which
